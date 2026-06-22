@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOC 与数据洞察 · 决策报告（模板）</title>
+<style>
+  :root{
+    --red:#D31E25; --red-soft:#fdeff0; --red-line:#f3c9cb;
+    --ink:#1b1b1f; --sub:#6b6b73; --line:#e8e8ec; --bg:#ffffff;
+    --panel:#f6f6f8; --panel2:#f0f0f3;
+    --ok:#1a9c5b; --warn:#e08600;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#f2f3f5;color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Source Han Sans SC",-apple-system,Segoe UI,Roboto,sans-serif;
+    line-height:1.8;font-size:15px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px 80px}
+  .topbar{height:4px;background:var(--red)}
+  header{padding:34px 0 20px}
+  .kicker{color:var(--red);font-weight:700;font-size:12.5px;letter-spacing:2px;margin-bottom:8px}
+  header h1{font-size:25px;margin:0 0 6px;font-weight:700}
+  header .meta{margin:0;color:var(--sub);font-size:13.5px}
+  .tpl{display:inline-block;font-size:11.5px;font-weight:700;color:var(--warn);
+    border:1px dashed var(--warn);border-radius:5px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+  /* decision banner */
+  .verdict{background:#fff;border:1px solid var(--line);border-left:6px solid var(--red);
+    border-radius:var(--radius);padding:22px 26px;margin:6px 0 26px;box-shadow:0 4px 16px rgba(0,0,0,.05)}
+  .verdict .lbl{font-size:12px;font-weight:800;color:var(--red);letter-spacing:1.5px}
+  .verdict .big{font-size:21px;font-weight:800;margin:8px 0 14px}
+  .verdict .row{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .verdict .row .t{color:var(--red);font-weight:700}
+  .verdict .conf{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);margin-top:12px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--warn);display:inline-block}
+  /* block */
+  .block{background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 24px;margin:0 0 18px;box-shadow:0 2px 10px rgba(0,0,0,.03)}
+  .bhead{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .bnum{flex:none;width:26px;height:26px;border-radius:7px;background:var(--red);color:#fff;
+    font-weight:800;font-size:13px;display:grid;place-items:center;font-family:Georgia,serif}
+  .btitle{font-size:17px;font-weight:700;margin:0}
+  .concl{font-weight:700;color:var(--ink);margin:10px 0 14px;padding-left:12px;border-left:3px solid var(--red)}
+  h4{font-size:14.5px;margin:18px 0 8px;font-weight:700}
+  h4::before{content:"";display:inline-block;width:3px;height:13px;background:var(--red);margin-right:7px;vertical-align:-2px;border-radius:2px}
+  .sub{color:var(--sub);font-size:13.5px}
+  p{margin:8px 0}
+  /* placeholder chart area */
+  .chart{background:repeating-linear-gradient(45deg,#fafafa,#fafafa 10px,#f4f4f6 10px,#f4f4f6 20px);
+    border:1px dashed var(--red-line);border-radius:8px;padding:16px;margin:10px 0;color:var(--sub);font-size:13px}
+  .chart .ph{display:block;text-align:center;color:#9aa}
+  .chart .pht{display:block;text-align:center;font-weight:700;color:var(--red);margin-bottom:10px;font-size:12.5px;letter-spacing:1px}
+  /* css bars */
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar{display:grid;grid-template-columns:128px 1fr 64px;align-items:center;gap:10px;font-size:13px}
+  .bar .track{background:#eceef1;border-radius:6px;height:18px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--red);border-radius:6px}
+  .bar .fill.muted{background:#c9ccd2}
+  .bar .fill.ok{background:var(--ok)}
+  .bar .v{text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+  /* metric cards */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:10px 0}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 14px;text-align:center}
+  .metric .k{font-size:12px;color:var(--sub)}
+  .metric .v{font-size:22px;font-weight:800;margin-top:2px}
+  .metric.alert{border-color:var(--red-line);background:var(--red-soft)}
+  .metric.alert .v{color:var(--red)}
+  table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.8px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--sub);font-weight:700;border-bottom:2px solid var(--line);font-size:13px}
+  td b{color:var(--ink)}
+  /* tree */
+  .tnode{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 13px;margin:6px 0;font-weight:600;font-size:13.8px}
+  .tbranch{margin-left:20px;border-left:2px solid var(--line);padding-left:16px}
+  .tleaf{padding:8px 12px;margin:7px 0;border-left:3px solid var(--sub);background:#fff;border-radius:0 6px 6px 0;font-size:13.5px}
+  .tleaf.stop{border-left-color:var(--red);background:var(--red-soft)}
+  .tleaf.now{border-left-color:var(--warn);background:#fff8ec;box-shadow:0 0 0 2px rgba(224,134,0,.18)}
+  .tleaf.go{border-left-color:var(--ok);background:#eefaf2}
+  .hl{color:var(--red);font-weight:700}
+  .nowtag{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--warn);border-radius:4px;padding:0 7px;margin-left:6px}
+  .bias{font-size:12.5px;color:var(--warn);background:#fff8ec;border:1px solid #f3ddb0;border-radius:6px;padding:7px 12px;margin:10px 0}
+  .step-card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin:12px 0}
+  .step-card .st{font-weight:700;color:var(--red);font-size:13.5px;margin-bottom:4px}
+  footer{color:var(--sub);font-size:12.5px;text-align:center;padding-top:26px}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<div class="wrap">
+  <header>
+    <div class="kicker">付费删档测试 · 用户侧洞察</div>
+    <h1>是否进入公测 · 决策报告<span class="tpl">模板 / 示意数据</span></h1>
+    <p class="meta">呈现原则：结论前置 → 图表佐证 → 一句说明；异常标红，有偏数据如实标注。下方数字均为占位示意，替换为真实数据即可。</p>
+  </header>
+
+  <!-- 0 核心结论 -->
+  <div class="verdict">
+    <div class="lbl">00 · 核心结论</div>
+    <div class="big">建议先调优后二测，暂不进入公测</div>
+    <div class="row"><span class="t">方向</span><span>目标用户大体打对，核心玩法对得上预期人群，方向不需要推翻 ▸（示意）</span></div>
+    <div class="row"><span class="t">问题</span><span>问题集中在「中期内容断层」逼走人，以及「付费价值感差」让付费用户走得更快 ▸（示意）</span></div>
+    <div class="row"><span class="t">下阶段</span><span>优先补中期内容与付费体验，做一轮定向二测验证修复效果，再决定是否进公测 ▸（示意）</span></div>
+    <div class="conf"><span class="dot"></span> 置信度：中 ——「现状判断」证据足，「能否救回」尚需补验</div>
+  </div>
+
+  <!-- 1 用户聚类结果 -->
+  <div class="block">
+    <div class="bhead"><span class="bnum">1</span><h3 class="btitle">用户聚类结果</h3></div>
+    <div class="concl">结论：导进来的用户里，核心目标用户只占一部分，整体比预期偏轻度、偏低付费 ▸（示意）</div>
+    <p class="sub">把本轮导入的用户按「核心乐趣 × 付费行为 × 留存」聚类，分成下面几类，再和我们预期的目标用户画像比对。</p>
+    <table>
+      <tr><th>用户类型</th><th width="90">占比</th><th width="110">是否目标用户</th><th>特征（示意）</th></tr>
+      <tr><td><b>核心策略党</b></td><td>约 20%</td><td><b style="color:var(--ok)">是 · 核心</b></td><td>重策略、愿付费、留存最好，但人数偏少</td></tr>
+      <tr><td><b>社交陪伴型</b></td><td>约 25%</td><td>部分契合</td><td>为公会/朋友留，付费看社交体验</td></tr>
+      <tr><td><b>轻度休闲党</b></td><td>约 35%</td><td>偏离</td><td>嫌肝、中期流失最多，几乎不付费</td></tr>
+      <tr><td><b>羊毛/尝鲜党</b></td><td>约 20%</td><td>否</td><td>薅完首充福利就走</td></tr>
+    </table>
+    <div class="chart">
+      <span class="pht">图位：各类用户占比 + 导入用户 vs 目标用户画像对比</span>
+      <div class="bars">
+        <div class="bar"><span>核心策略党</span><div class="track"><div class="fill" style="width:20%"></div></div><span class="v">20%</span></div>
+        <div class="bar"><span>社交陪伴型</span><div class="track"><div class="fill" style="width:25%"></div></div><span class="v">25%</span></div>
+        <div class="bar"><span>轻度休闲党</span><div class="track"><div class="fill muted" style="width:35%"></div></div><span class="v">35%</span></div>
+        <div class="bar"><span>羊毛/尝鲜党</span><div class="track"><div class="fill muted" style="width:20%"></div></div><span class="v">20%</span></div>
+      </div>
+    </div>
+    <p class="sub">和预期对不对得上：核心目标用户在、方向没错，但占比偏低，导入结构里掺了不少非目标用户——后面所有指标都要按「目标用户」单独再算一遍，不能看大盘平均。</p>
+  </div>
+
+  <!-- 2 用户表现分析 -->
+  <div class="block">
+    <div class="bhead"><span class="bnum">2</span><h3 class="btitle">用户表现分析</h3></div>
+    <div class="concl">结论：目标用户留存明显好于大盘，但付费用户留存倒挂——付费体验问题优先级高于留存内容 ▸（示意）</div>
+    <div class="metrics">
+      <div class="metric"><div class="k">7 留（大盘）</div><div class="v">18%</div></div>
+      <div class="metric alert"><div class="k">14 留（大盘）</div><div class="v">5%</div></div>
+      <div class="metric"><div class="k">破冰率</div><div class="v">18%</div></div>
+      <div class="metric alert"><div class="k">3日付费 7留</div><div class="v">＜免费</div></div>
+    </div>
+
+    <h4>留存：分层看</h4>
+    <div class="chart">
+      <span class="pht">图位：留存曲线（核心目标用户 / 大盘 / 轻度党 三条）</span>
+      <div class="bars">
+        <div class="bar"><span>核心目标用户</span><div class="track"><div class="fill ok" style="width:40%"></div></div><span class="v">较好</span></div>
+        <div class="bar"><span>大盘</span><div class="track"><div class="fill" style="width:18%"></div></div><span class="v">18%/5%</span></div>
+        <div class="bar"><span>轻度休闲党</span><div class="track"><div class="fill muted" style="width:8%"></div></div><span class="v">最差</span></div>
+      </div>
+    </div>
+    <p class="sub">大盘 14 留断崖，主要是轻度党在中期跑了；目标用户留存其实没那么糟——说明方向可救。</p>
+
+    <h4>付费：最该报警的一项</h4>
+    <p class="sub">3 日内充值用户的 7 留低于免费用户。破冰率 18% 不低，说明<b>付费入口是通的、用户愿掏第一笔</b>，问题在「<b>付费后没有继续玩/继续付的理由</b>」——付费没减负反而加速消耗内容。</p>
+
+    <h4>满意度评价对比</h4>
+    <div class="chart">
+      <span class="pht">图位：各层满意度 / NPS 对比（付费档 × 满意度）</span>
+      <div class="bars">
+        <div class="bar"><span>核心策略党</span><div class="track"><div class="fill ok" style="width:62%"></div></div><span class="v">示意</span></div>
+        <div class="bar"><span>付费用户整体</span><div class="track"><div class="fill" style="width:40%"></div></div><span class="v">示意</span></div>
+        <div class="bar"><span>轻度休闲党</span><div class="track"><div class="fill muted" style="width:28%"></div></div><span class="v">示意</span></div>
+      </div>
+    </div>
+
+    <h4>优先级判断</h4>
+    <table>
+      <tr><th width="60">优先级</th><th>问题</th><th>判断依据</th></tr>
+      <tr><td><b style="color:var(--red)">P0</b></td><td>付费价值感 / 付费后留存倒挂</td><td>直接伤变现根基，且付费用户是最该留的人</td></tr>
+      <tr><td><b style="color:var(--warn)">P1</b></td><td>中期内容断层（肝、没东西玩）</td><td>14 留断崖主因，影响面最大</td></tr>
+      <tr><td><b>P2</b></td><td>社交、引导、性能等共性体验</td><td>收益面广但不致命，上线前补</td></tr>
+    </table>
+  </div>
+
+  <!-- 3 核心问题验证 -->
+  <div class="block">
+    <div class="bhead"><span class="bnum">3</span><h3 class="btitle">核心问题验证</h3></div>
+    <div class="concl">结论：按分析框架逐层验证，当前落在「留存可救 → 付费偏低」一支，指向调优后二测 ▸（示意）</div>
+
+    <h4>分析框架（当前路径已高亮）</h4>
+    <div class="tnode">第一步：导入用户 = 目标用户吗？</div>
+    <div class="tbranch">
+      <div class="tleaf">不是 → 小规模快测补样本</div>
+      <div class="tnode">是（核心目标用户在）→ 看目标用户留存（分层 + 对基准）</div>
+      <div class="tbranch">
+        <div class="tleaf stop">留存低 → 方向/品质问题 → 可能<b>暂停</b></div>
+        <div class="tnode">留存还行（目标用户留存可救）→ 看付费</div>
+        <div class="tbranch">
+          <div class="tleaf now">付费低 → 付费体验差 / 没命中 → <b>调优后二测</b><span class="nowtag">当前</span></div>
+          <div class="tleaf go">付费也行 → 上线前最后调优</div>
+        </div>
+      </div>
+    </div>
+
+    <h4>两条核心假设 → 怎么验</h4>
+    <div class="step-card">
+      <div class="st">H1 · 中期内容/节奏逼走人</div>
+      <p class="sub" style="margin:4px 0">对应数据：14 留断崖；对应 VOC：肝度、中期断层、没东西玩。<br>
+      验证：拉<b>流失节点的行为数据</b>（卡在第几天/第几关）+ 游戏内问卷做 <b>TGI 交叉</b>（哪些抱怨在目标用户/流失用户里显著偏高）。</p>
+    </div>
+    <div class="step-card">
+      <div class="st">H2 · 付费价值感差赶走付费用户</div>
+      <p class="sub" style="margin:4px 0">对应数据：3 日付费 7 留＜免费；对应 VOC：被割感、付费不减负、礼包凑数。<br>
+      验证：<b>付费用户深访</b> + 把 <b>VOC 的 UID 和真实付费/留存行为匹配</b>，确认抱怨是否真导致流失。</p>
+    </div>
+
+    <h4>VOC 分析（仅作假设来源）</h4>
+    <div class="bias">⚠ 偏差提示：VOC 来自主动发声用户，存在发声者偏差；1000 条 ≠ 1000 人，更不等于全体；付费状态分布不能当真实付费结构。以下只用来找方向，不作定量结论。</div>
+    <div class="chart">
+      <span class="pht">图位：VOC 分类占比（条形）+ 各类按付费状态拆分（堆叠）</span>
+      <div class="bars">
+        <div class="bar"><span>肝/日常负担</span><div class="track"><div class="fill" style="width:80%"></div></div><span class="v">最多</span></div>
+        <div class="bar"><span>付费挫败</span><div class="track"><div class="fill" style="width:60%"></div></div><span class="v">付费层为主</span></div>
+        <div class="bar"><span>社交弱</span><div class="track"><div class="fill muted" style="width:42%"></div></div><span class="v">　</span></div>
+        <div class="bar"><span>中期断层</span><div class="track"><div class="fill" style="width:34%"></div></div><span class="v">　</span></div>
+        <div class="bar"><span>正向/期待</span><div class="track"><div class="fill ok" style="width:28%"></div></div><span class="v">　</span></div>
+      </div>
+    </div>
+    <table>
+      <tr><th>VOC 类别</th><th>典型声音（示意）</th><th>指向假设</th></tr>
+      <tr><td>肝 / 日常负担</td><td>"感觉在上班""每天日常 1.5 小时""不肝就掉队"</td><td>H1</td></tr>
+      <tr><td>中期断层</td><td>"第 5 天不知道干嘛""推图推不动""主线断了"</td><td>H1</td></tr>
+      <tr><td>付费挫败</td><td>"648 两天过时""花了钱还要肝""礼包凑数被割"</td><td>H2</td></tr>
+      <tr><td>正向 / 期待</td><td>"美术不错""CG 好""啥时候公测"</td><td>方向可救的信号</td></tr>
+    </table>
+
+    <h4>下一步验证排期</h4>
+    <table>
+      <tr><th>验证什么</th><th>方法</th><th>找谁要</th><th width="84">排期</th></tr>
+      <tr><td>导入=目标用户、目标用户真实留存/付费</td><td>UID 级行为数据分层</td><td>数据 / 研发</td><td>第 1 周</td></tr>
+      <tr><td>好坏判断线</td><td>同品类同阶段基准对照</td><td>数据 / 历史项目</td><td>第 1 周</td></tr>
+      <tr><td>H1 中期断层</td><td>流失节点行为 + 问卷 TGI</td><td>数据 / 用研</td><td>第 2 周</td></tr>
+      <tr><td>H2 付费价值感</td><td>付费用户深访 + VOC UID 匹配</td><td>用研主导</td><td>第 2 周</td></tr>
+    </table>
+  </div>
+
+  <footer>VOC 与数据洞察 · 决策报告模板　|　结论前置 · 异常标红 · 偏差标注（数字为示意，替换真实数据即可）</footer>
+</div>
+</body>
+</html>
