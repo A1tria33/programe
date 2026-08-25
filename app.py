@@ -62,7 +62,16 @@ def call_tushare(api_name: str, params: dict[str, Any]):
             detail=f"Upstream error: {str(e)}"
         )
 
-
+@app.get("/routes")
+def routes():
+    return [
+        {
+            "path": route.path,
+            "name": route.name,
+            "methods": list(route.methods or [])
+        }
+        for route in app.routes
+    ]
 @app.get("/")
 def home():
     return {
