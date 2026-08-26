@@ -1,13 +1,23 @@
+import contextlib
 import os
-import json
 import time
+from collections.abc import AsyncIterator
+from typing import Any, Literal
 import requests
-from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from mcp.server import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 
-app = FastAPI(title="Tushare Gateway")
+
+@contextlib.asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async with mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Tushare Gateway", lifespan=lifespan)
 
 # =========================
 # Environment variables
@@ -26,6 +36,23 @@ RDS_STOCK_BASIC_URL = os.environ.get(
 )
 
 RDS_API_KEY = os.environ.get("RDS_API_KEY", "")
+
+MCP_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "MCP_ALLOWED_ORIGINS",
+        "https://chatgpt.com,https://chat.openai.com",
+    ).split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=MCP_ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["*"],
+    expose_headers=["Mcp-Session-Id"],
+)
 
 
 # =========================
@@ -479,169 +506,78 @@ def diagnose(
 
 
 # =========================
-# MCP
+# Standard MCP Streamable HTTP server
 # =========================
 
-TOOLS = [
-    {
-        "name": "tushare_query",
-        "description": (
-            "Query Chinese A-share market data through "
-            "a Tushare-compatible gateway."
-        ),
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "api_name": {
-                    "type": "string",
-                    "enum": sorted(ALLOWED_APIS)
-                },
-                "ts_code": {
-                    "type": "string"
-                },
-                "trade_date": {
-                    "type": "string"
-                },
-                "start_date": {
-                    "type": "string"
-                },
-                "end_date": {
-                    "type": "string"
-                },
-                "freq": {
-                    "type": "string"
-                },
-                "asset": {
-                    "type": "string"
-                },
-                "limit": {
-                    "type": "integer"
-                },
-            },
-            "required": ["api_name"]
-        }
-    }
+ApiName = Literal[
+    "daily",
+    "daily_basic",
+    "stock_basic",
+    "moneyflow",
+    "stk_auction_o",
+    "stk_auction_c",
+    "rt_min",
+    "rt_min_daily",
+    "limit_list_d",
+    "limit_step",
+    "top_list",
+    "top_inst",
 ]
 
+mcp = MCPServer(
+    name="tushare-market-data",
+    title="Tushare Market Data",
+    description="Query Chinese A-share market data through the ProMax gateway.",
+    version="2.0.0",
+)
 
-def rpc_result(rpc_id, result):
-    return {
-        "jsonrpc": "2.0",
-        "id": rpc_id,
-        "result": result
-    }
 
+@mcp.tool()
+def tushare_query(
+    api_name: ApiName,
+    ts_code: str | None = None,
+    trade_date: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    freq: str | None = None,
+    asset: str | None = None,
+    limit: int | None = None,
+) -> Any:
+    """Query an allowed Tushare ProMax API.
 
-@app.post("/mcp")
-async def mcp(request: Request):
-    body = await request.json()
-
-    method = body.get("method")
-    rpc_id = body.get("id")
-    params = body.get("params", {})
-
-    if method == "initialize":
-        return JSONResponse(
-            rpc_result(
-                rpc_id,
-                {
-                    "protocolVersion": "2025-03-26",
-                    "capabilities": {
-                        "tools": {}
-                    },
-                    "serverInfo": {
-                        "name": "tushare-market-data",
-                        "version": "1.1.0"
-                    }
-                }
-            )
-        )
-
-    if method == "notifications/initialized":
-        return JSONResponse(content={})
-
-    if method == "tools/list":
-        return JSONResponse(
-            rpc_result(
-                rpc_id,
-                {
-                    "tools": TOOLS
-                }
-            )
-        )
-
-    if method == "tools/call":
-        tool_name = params.get("name")
-        arguments = params.get("arguments", {}).copy()
-
-        if tool_name != "tushare_query":
-            return JSONResponse(
-                {
-                    "jsonrpc": "2.0",
-                    "id": rpc_id,
-                    "error": {
-                        "code": -32601,
-                        "message": "Unknown tool"
-                    }
-                }
-            )
-
-        api_name = arguments.pop("api_name", None)
-
-        if not api_name:
-            return JSONResponse(
-                {
-                    "jsonrpc": "2.0",
-                    "id": rpc_id,
-                    "error": {
-                        "code": -32602,
-                        "message": "api_name is required"
-                    }
-                }
-            )
-
-        try:
-            data = call_promax(
-                api_name,
-                arguments
-            )
-
-            return JSONResponse(
-                rpc_result(
-                    rpc_id,
-                    {
-                        "content": [
-                            {
-                                "type": "text",
-                                "text": json.dumps(
-                                    data,
-                                    ensure_ascii=False
-                                )
-                            }
-                        ]
-                    }
-                )
-            )
-
-        except HTTPException as e:
-            return JSONResponse(
-                {
-                    "jsonrpc": "2.0",
-                    "id": rpc_id,
-                    "error": {
-                        "code": -32000,
-                        "message": str(e.detail)
-                    }
-                }
-            )
-
-    return JSONResponse(
+    Date values use YYYYMMDD. Common examples include daily, daily_basic,
+    moneyflow, stock_basic, auction data, limit lists, and top-list data.
+    """
+    return call_promax(
+        api_name,
         {
-            "jsonrpc": "2.0",
-            "id": rpc_id,
-            "error": {
-                "code": -32601,
-                "message": f"Unsupported method: {method}"
-            }
-        }
+            "ts_code": ts_code,
+            "trade_date": trade_date,
+            "start_date": start_date,
+            "end_date": end_date,
+            "freq": freq,
+            "asset": asset,
+            "limit": limit,
+        },
     )
+
+
+transport_security = TransportSecuritySettings(
+    allowed_hosts=[
+        "programe.onrender.com",
+        "programe.onrender.com:*",
+        "localhost:*",
+        "127.0.0.1:*",
+    ],
+    allowed_origins=MCP_ALLOWED_ORIGINS,
+)
+
+mcp_app = mcp.streamable_http_app(
+    streamable_http_path="/mcp",
+    json_response=True,
+    stateless_http=True,
+    transport_security=transport_security,
+)
+
+# Keep this mount last because it handles every path delegated to the MCP app.
+app.mount("/", mcp_app)
